@@ -327,8 +327,10 @@ class Game:
         cleared, rows = self.board.clear_rows()
         if not rows:
             return
-        for (_, _, info) in cleared:
-            self.combat.absorb(info)
+        for (cx, cy, info) in cleared:
+            # 只吸收小人所在的那一格：小人已被消掉的残块不复活
+            if info.get("unit") == (cx, cy) and not info.get("dead"):
+                self.combat.absorb(info)
         self.combat.register_clears(rows)   # 累计消行次数 → 全局伤害倍率
         audio.play("clear")
 

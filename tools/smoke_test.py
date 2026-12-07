@@ -10,6 +10,7 @@
 
 import os
 import sys
+import tempfile
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -23,7 +24,9 @@ from game import config as C  # noqa: E402
 from game import pieces  # noqa: E402
 from game.board import Board  # noqa: E402
 
-OUT_DIR = os.path.join(ROOT, "screenshots")
+# 截图写到系统临时目录，避免跑一次自检就把仓库里的图覆盖一遍
+OUT_DIR = os.path.join(tempfile.gettempdir(), "td_tetris_shots")
+os.makedirs(OUT_DIR, exist_ok=True)
 FAILS = []
 
 

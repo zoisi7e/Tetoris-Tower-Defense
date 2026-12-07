@@ -1,5 +1,0 @@
-audio.init() = False
-mixer = (44100, -16, 2)
-channels = 8
-sounds = 0
-muted = False

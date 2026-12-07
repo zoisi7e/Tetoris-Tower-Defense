@@ -139,7 +139,7 @@ class Combat:
 
         base  = (1 + A/k)^k        e 的定义式形状，递增但收敛到 e^A（约 1.35）
         total = base × (1 + B·k)   再乘一条缓慢上升的线性项，让第 5 次之后继续增长
-        总倍率封顶 CLEAR_MULT_CAP（2.6 倍），避免后期数值失控。
+        总倍率封顶 CLEAR_MULT_CAP（关卡模式 3.0 倍），避免后期数值失控。
         """
         k = self.clears
         if k <= 0:
@@ -157,15 +157,21 @@ class Combat:
         star = info.get("star", 1)
         # 同类型同星级的合并成一"组"，count 表示叠加了几座塔：
         # 无尽模式后期可能有几百座塔进核心，逐个开火会卡死也会吵死。
+        n = max(1, info.get("shots", 1))     # 一块方块算 n 座塔
         for t in self.core_turrets:
             if t["kind"] == kind and t["star"] == star:
-                t["count"] += 1
+                t["count"] += n
                 return
-        self.core_turrets.append({"kind": kind, "star": star, "count": 1,
+        self.core_turrets.append({"kind": kind, "star": star, "count": n,
                                   "cd": 0.0, "absorbed": True})
 
     def _tick_towers(self, dt):
+        # 规则：一块方块只在小人所在的那一格工作。
+        # 总输出不变 —— 射速按格数放大（4 格的方块 = 4 倍射速）
         for (x, y), info in list(self.board.blocks.items()):
+            # 没写 unit 的块（手工构造）就把它自己当小人所在格
+            if info.get("unit", (x, y)) != (x, y):
+                continue
             self._fire(info, x + 0.5, y + 0.5, dt)
 
         # 核心吸收的塔：从核心中心开火
@@ -180,7 +186,8 @@ class Combat:
     def _fire(self, info, cx, cy, dt):
         if info.get("dead"):
             return                      # 小人被消掉的残块，不再有任何功能
-        info["cd"] = info.get("cd", 0.0) - dt
+        shots = 1 if info.get("absorbed") else info.get("shots", 1)
+        info["cd"] = info.get("cd", 0.0) - dt * shots
         if info["cd"] > 0:
             return
 
@@ -329,7 +336,7 @@ class Combat:
             # 燃烧：持续掉血
             if m.burn_t > 0:
                 m.burn_t -= dt
-                m.hp -= m.burn_dps * dt
+                m.hp -= m.burn_dps * dt * self._damage_mult(m, "flamer")
                 if m.burn_t <= 0:
                     m.burn_dps = 0.0
             # 减速：时间到了恢复原速
@@ -441,7 +448,7 @@ class Combat:
             if not m.alive:
                 continue
             if math.hypot(m.x - bx, m.y - by) <= sh["splash"]:
-                m.hp -= sh["dmg"]
+                m.hp -= sh["dmg"] * self._damage_mult(m, "catapult")
                 m.hit_flash = 0.12
         self.blasts.append((bx, by, 0.45, 0.45))
         self._sfx("shot_catapult_hit")

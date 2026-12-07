@@ -211,6 +211,13 @@ class Board:
                 info["unit"] = (u[0], u[1] + sum(1 for r in rows if r > u[1]))
             if info["pid"] in dead_pids:
                 info["dead"] = True
+
+        # 一座塔的格子被消掉一部分 → 射速按剩下的格数减少
+        alive_cells = {}
+        for info in self.blocks.values():
+            alive_cells[info["pid"]] = alive_cells.get(info["pid"], 0) + 1
+        for info in self.blocks.values():
+            info["shots"] = alive_cells.get(info["pid"], 1)
         return cleared, len(rows)
 
     def base_contacts(self, extra_cells=()):
@@ -329,7 +336,9 @@ class Board:
             self.blocks[(x, y)] = {"kind": piece.kind,
                                 "star": getattr(piece, "star", 1), "pid": pid,
                                    "rot": getattr(piece, "rot", 0), "shape": shape,
-                                   "unit": unit}
+                                   "unit": unit,
+                                   # 一块方块 = 一座塔；格数越多射速越快（总 DPS 不变）
+                                   "shots": len(pts)}
 
     def merge_target(self, cells, ax, ay, kind=None):
         """合体判定：必须**同类型 + 同形状 + 同朝向 + 同一块**，且完全覆盖那一块。
