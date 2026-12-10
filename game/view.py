@@ -13,9 +13,16 @@ from . import config as C
 
 _FONT_CACHE = {}
 _FONT_PATHS = [
-    r"C:\Windows\Fonts\msyh.ttc",      # 微软雅黑
+    # Windows
+    r"C:\Windows\Fonts\msyh.ttc",          # 微软雅黑
     r"C:\Windows\Fonts\msyhbd.ttc",
     r"C:\Windows\Fonts\simhei.ttf",
+    # macOS
+    "/System/Library/Fonts/PingFang.ttc",   # 苹方
+    "/System/Library/Fonts/STHeiti Medium.ttc",
+    # Linux
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
 ]
 
 
@@ -34,7 +41,7 @@ def get_font(size, bold=False):
             except Exception:
                 continue
     if font is None:
-        font = pygame.font.SysFont("microsoftyahei,simhei,arial", size, bold=bold)
+        font = pygame.font.SysFont("microsoftyahei,simhei,pingfangsc,notosanscjksc,wqyzenhei,arial", size, bold=bold)
     _FONT_CACHE[key] = font
     return font
 
@@ -43,6 +50,8 @@ def reset_caches():
     """pygame.quit() 之后旧的字体/贴图对象会失效，重新初始化时必须清掉。"""
     _FONT_CACHE.clear()
     _sprite_cache.clear()
+    _star_cache.clear()
+    _monster_cache.clear()
 
 
 def text(surf, s, pos, size=18, color=C.TEXT, bold=False, align="left"):
@@ -334,18 +343,25 @@ def _fits(cells, cx, cy, scale):
     return all((x, y) in cellset for x in range(x0, x1 + 1) for y in range(y0, y1 + 1))
 
 
-def _piece_unit(surf, cells, kind, star, mid_x, rot=0):
-    """一整个方块里只放一个小人，大小统一，永远站在块的内部。"""
-    scale = _SPRITE_SCALE
-    center_x = (sum(x for x, _ in cells) / len(cells) + 0.5) * C.CELL
-    center_y = (sum(y for _, y in cells) / len(cells) + 0.5) * C.CELL
+def _piece_unit(surf, cells, kind, star, mid_x, rot=0, unit=None):
+    """一整个方块里只放一个小人，站在**逻辑 unit 格**的正中。
 
-    if not _fits(cells, center_x, center_y, scale):
-        # 重心那一格塞不下，就挪到离重心最近的格子中心（那里一定塞得下）
-        bx, by = min(cells, key=lambda c: (c[0] + 0.5 - center_x / C.CELL) ** 2
-                                            + (c[1] + 0.5 - center_y / C.CELL) ** 2)
+    逻辑判定（开火 / 消行被吸收）都看这一格，所以画面上必须和它对齐，
+    否则玩家分不清小人到底属于上面那行还是下面那行。
+    """
+    scale = _SPRITE_SCALE
+    if unit is not None and tuple(unit) in cells:
+        bx, by = unit
         center_x = (bx + 0.5) * C.CELL
         center_y = (by + 0.5) * C.CELL
+    else:
+        center_x = (sum(x for x, _ in cells) / len(cells) + 0.5) * C.CELL
+        center_y = (sum(y for _, y in cells) / len(cells) + 0.5) * C.CELL
+        if not _fits(cells, center_x, center_y, scale):
+            bx, by = min(cells, key=lambda c: (c[0] + 0.5 - center_x / C.CELL) ** 2
+                                                + (c[1] + 0.5 - center_y / C.CELL) ** 2)
+            center_x = (bx + 0.5) * C.CELL
+            center_y = (by + 0.5) * C.CELL
 
     flip = (center_x / C.CELL) < mid_x
     img = _unit_sprite(kind, flip, scale, rot)
@@ -398,7 +414,7 @@ def draw_blocks(surf, board):
         unit = info.get("unit")
         if not dead and (unit is None or unit in cells):
             _piece_unit(surf, cells, info["kind"], info.get("star", 1), mid,
-                        rot=info.get("rot", 0))
+                        rot=info.get("rot", 0), unit=info.get("unit"))
 
 
 def draw_debris(surf, debris):
@@ -962,7 +978,7 @@ def draw_piece(surf, piece, flash=False):
         # 旋转成功的提示：外轮廓闪一下
         box = _mass_rect(cells)
         pygame.draw.rect(surf, (255, 240, 150), box.inflate(6, 6), 2, border_radius=8)
-    _piece_unit(surf, cells, piece.kind, 1, mid, rot=getattr(piece, "rot", 0))
+    _piece_unit(surf, cells, piece.kind, getattr(piece, "star", 1), mid, rot=getattr(piece, "rot", 0))
 
 
 def draw_ghost(surf, board, piece):

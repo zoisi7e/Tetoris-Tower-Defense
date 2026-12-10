@@ -36,7 +36,8 @@
 
 ```bat
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\pip install -r requirements.txt      :: 运行游戏只需要 pygame
+.venv\Scripts\pip install -r requirements-dev.txt  :: 跑工具/录视频/生成文档时才要
 .venv\Scripts\python main.py
 ```
 
@@ -115,7 +116,7 @@ python -m venv .venv
 | **F2** | 切换音频输出设备（自动记住） |
 | **- / =** | 音效音量 − / + |
 | **[ / ]** | 音乐音量 − / + |
-| F5 / F9（调试） | 跳到下一波 / 跳到下一个 Boss 波 |
+| F5 / F9 | 跳到下一波 / 跳到下一个 Boss 波（**仅 `--sandbox` / `--debug` 下可用**）|
 
 游戏不使用鼠标（暂停面板的滑条除外），也不绑任何字母键（避免中文输入法吞键）。
 
@@ -388,7 +389,8 @@ tools/
   timestretch.py       变速不变调（phase vocoder）
   make_bgm.py          音频格式转换
   analyzer/导出一族      扒带与音效分析（analyze_song / extract_song / sfx_check 等）
-physics_demo.py        pymunk 真刚体对照实验（见文末）
+physics_demo.py        pymunk 真刚体对照实验（见文末，需要 requirements-dev.txt）
+archive/               开发过程中的草稿（构思、参考图、精灵表校对）
 规则说明书.md          完整规则文档（公式与判定细节）
 使用说明.md            运行与操作说明
 ```

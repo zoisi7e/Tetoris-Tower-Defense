@@ -22,7 +22,8 @@ MUSIC_VOLUME = 0.42
 # 不存在就退回程序合成的芯片曲。
 # 背景音乐：一首原速曲子无限循环（文件不存在时退回程序合成的芯片曲）
 # 曲库：music_user/ 下所有 bgm*.mp3 / .ogg / .wav
-BGM_DIR = "music_user"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BGM_DIR = os.path.join(ROOT, "music_user")
 
 
 def bgm_files():
@@ -112,6 +113,31 @@ BOSS = {
 }
 BATTLE["bars"] = len(BATTLE["balance"])
 BOSS["bars"] = len(BOSS["balance"])
+
+# 程序合成 BGM 用的基础工具（之前漏定义，导致兜底分支抛 NameError）
+
+TAIL = 1.2                     # 末尾留一点余音（秒）
+_NOTE = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6,
+         "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
+
+
+def midi(name):
+    """音名 -> MIDI 音高。支持 "A4" / "A#5" / "C6"。"""
+    letter = name[0]
+    rest = name[1:]
+    if rest.startswith("#"):
+        semi = _NOTE[letter + "#"]
+        octave = int(rest[1:])
+    else:
+        semi = _NOTE[letter]
+        octave = int(rest)
+    return 12 * (octave + 1) + semi
+
+
+def freq(note):
+    """MIDI 音高 -> 频率（A4 = 440Hz）。"""
+    return 440.0 * (2.0 ** ((note - 69) / 12.0))
+
 
 _cache = {}
 
@@ -401,9 +427,10 @@ def set_track(name):
 def restart():
     """切换音频设备后重新开始播放。"""
     global _started, _current
+    was_shuffle = _shuffle
     _started = False
     _current = None
-    start()
+    start(shuffle=was_shuffle)      # 换设备后仍按原模式（无尽模式继续轮播）
 
 
 def start(shuffle=False):
@@ -502,12 +529,13 @@ def volume():
 
 
 def stop():
-    global _current
+    global _current, _started
     try:
         pygame.mixer.music.stop()
     except Exception:
         pass
     _current = None          # 允许下次 set_track 重新开始
+    _started = False         # 允许下一局重新 start()
     global _queue, _paused
     _queue = []
     _paused = False

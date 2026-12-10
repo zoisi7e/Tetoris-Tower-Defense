@@ -161,7 +161,6 @@ RAGE_SPEED_MULT = 2.0
 
 # ---------------- 规则数值 ----------------
 START_GOLD = 200             # 开局启动资金
-DEMOLISH_REFUND = 0.6        # 拆除方块返还的金币比例
 CORE_ABSORB_RATE = 1.0       # 消行时被核心吸收的塔，输出按原倍率算（不打折）
 # 消行奖励：伤害倍率 = (1 + A/k)^k，k = 累计消行次数。
 # 这正是 e 的定义式，随 k 递减收敛到 e^A —— 天然有上限，不会无限膨胀。
@@ -183,7 +182,6 @@ DIFFICULTY = {
 }
 DIFFICULTY_ORDER = ("easy", "normal", "hard")
 DEFAULT_DIFFICULTY = "normal"
-LOGIC_TPS = 10               # 逻辑 tick 频率（与渲染帧率解耦）
 
 COST = {"rifle": 55, "catapult": 70, "frost": 65, "flamer": 75, "tesla": 85, "sniper": 90, "heal": 50}
 
@@ -194,7 +192,8 @@ FALL_INTERVAL = 0.80
 SOFT_DROP_INTERVAL = 0.06
 
 # 整体倾覆判定开关：把整片结构当刚体，重心必须落在底座接触带内
-TOPPLE_ENABLED = True
+# 坍塌 / 重心判定已停用（历史遗留开关，代码保留但不再读取）
+TOPPLE_ENABLED = False
 
 # 细高比限制：高度 > 底座宽度 × N 时判定不稳。
 # 0 表示关闭。场地收窄后开启，让"垒得太细太高就会塌"真正成立。

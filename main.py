@@ -1,17 +1,15 @@
-"""塔防俄罗斯方块 —— 原型 v0.1（第一阶段）
+"""塔防俄罗斯方块 —— 主循环 / 输入 / 相机 / 商店 / 消行结算。
 
-本阶段实现《规则说明书》第 10 节实现顺序的第 1-3 步：
-  1. 网格 + 地基 + 核心 + 血条
-  2. 方块生成、左右移动、重力下落、落位写入
-  3. 重心稳定判定 + 落点预览 + 碎裂反馈
-
-尚未实现：怪物、塔的攻击、波次、金币收入（下一步）。
+两种模式：关卡（20 波）与无尽（波次无限、每 10 波一个 Boss）。
+数值全部在 game/config.py，规则见《规则说明书.md》。
 
 运行：
-    .venv\\Scripts\\python.exe main.py
+    .venv\\Scripts\\python.exe main.py          # 正常启动
+    .venv\\Scripts\\python.exe main.py --boss   # 直接打 Boss 波（调试）
 """
 
 import math
+import os
 import random
 import sys
 
@@ -57,6 +55,8 @@ class Game:
         view.reset_caches()      # pygame 重开后旧的字体/贴图缓存必须清掉
         self.headless = headless
         self.sandbox = sandbox   # 仅测试脚本用：不扣金币
+        # F5 / F9 跳波只在调试模式下启用，避免试玩时误触
+        self.debug_keys = sandbox or "--debug" in sys.argv
         self.screen = pygame.display.set_mode((C.WIDTH, C.HEIGHT))
         # 世界比窗口高：先画到这块大画布上，再按相机缩放贴到窗口
         self.world = pygame.Surface((C.WIDTH, C.WORLD_H))
@@ -86,9 +86,10 @@ class Game:
                              self._params(), endless=endless)
 
         self.gold = C.START_GOLD
+        if getattr(self, "scene", "title") == "game":
+            music.start(shuffle=self.endless)   # 重开/下一局要重新起 BGM
         self.hp = self.combat.core_max_hp
         self.wave = 0
-        self.wave_total = 15
 
         self.particles = []
         self.floaters = []
@@ -188,9 +189,17 @@ class Game:
                                    "cost": C.COST[p.kind]}
 
     def _is_mergeable(self, piece):
-        """这块候选能不能和场上某块合体（同类型 + 同形状）。"""
+        """这块候选能不能和场上某块合体（同类型 + 同形状 + 朝向一致）。
+
+        残块（小人没了）和格子不完整的块都合不了，不算进保底候选。
+        """
         shape = tuple(sorted(piece.cells))
-        for info in self.board.blocks.values():
+        rot = getattr(piece, "rot", 0)
+        for (x, y), info in self.board.blocks.items():
+            if info.get("dead") or info.get("unit") != (x, y):
+                continue
+            if info.get("rot", 0) != rot:
+                continue
             if info["kind"] == piece.kind and info.get("shape") == shape:
                 return True
         return False
@@ -201,14 +210,18 @@ class Game:
         for info in self.board.blocks.values():
             if info["star"] >= C.STAR_MAX or info["kind"] == "heal":
                 continue
+            if info.get("dead"):
+                continue
             shape = info.get("shape")
             if not shape:
                 continue
-            key = (info.get("pid"), shape, info["kind"])
+            # 按 类型 + 形状 + 朝向 去重（不带 pid，否则同一形状会被重复加权）
+            key = (info["kind"], shape, info.get("rot", 0))
             if key in seen:
                 continue
-            seen[key] = (shape, info["kind"])
-        return [pieces.Piece("?", shape, kind) for shape, kind in seen.values()]
+            seen[key] = (shape, info["kind"], info.get("rot", 0))
+        return [pieces.Piece("?", shape, kind, rot=rot)
+                for shape, kind, rot in seen.values()]
 
     def _spawn_row(self):
         """新方块从"塔顶再往上几格"开始落 —— 镜头缩远时也不会从世界顶端掉十几秒。"""
@@ -649,6 +662,8 @@ class Game:
         self.combat = Combat(self.board, self.rng,
                              self._params(), endless=self.endless)
         self.gold = C.START_GOLD
+        if getattr(self, "scene", "title") == "game":
+            music.start(shuffle=self.endless)   # 重开/下一局要重新起 BGM
         self.hp = self.combat.core_max_hp
         self.particles.clear()
         self.floaters.clear()
@@ -763,10 +778,10 @@ class Game:
                         self._show_toast(f"音频设备：{name}")
                     else:
                         self._show_toast("找不到音频设备")
-                elif event.key == pygame.K_F5:
-                    # 调试：立刻跳到下一波
+                elif event.key == pygame.K_F5 and self.debug_keys:
+                    # 调试：立刻跳到下一波（只在 --sandbox / --debug 下启用）
                     self.combat.skip_to(self.combat.wave + 1)
-                elif event.key == pygame.K_F9:
+                elif event.key == pygame.K_F9 and self.debug_keys:
                     # 调试：直接跳到下一个 Boss 波，给 8 秒摆塔
                     self.combat.skip_to(self.combat.next_boss_wave(), prep=8)
                 elif self.combat.state in ("lost", "won"):
@@ -803,7 +818,8 @@ class Game:
     def run(self):
         try:
             while self.running:
-                dt = self.clock.tick(60) / 1000.0
+                # 拖动窗口 / 切屏后 dt 可能骤增，钳到 50ms 防止怪物瞬移、倒计时跳变
+                dt = min(self.clock.tick(60) / 1000.0, 0.05)
                 self.handle_events()
                 if self.scene == "title":
                     self.title_t += dt

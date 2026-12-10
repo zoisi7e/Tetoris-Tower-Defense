@@ -259,7 +259,7 @@ def test_combat():
     print(f"  40 秒后：波次 {c.wave}，状态 {c.state}，击杀 {c.kills}，金币 {g.gold}")
     check("波次会自动开始", c.wave >= 1, f"wave={c.wave}")
     check("塔能击杀怪物", c.kills > 0, f"kills={c.kills}")
-    check("击杀会产出金币", g.gold > C.START_GOLD, f"gold={g.gold}")
+    check("过关会给金币奖励", g.gold > C.START_GOLD, f"gold={g.gold}")
 
     pygame.quit()
 

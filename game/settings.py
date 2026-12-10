@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """把音量之类的设置存到 settings.cfg。"""
 import io
+import os
 
-CONFIG = "settings.cfg"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG = os.path.join(ROOT, "settings.cfg")   # 锚定到项目根目录，受 cwd 影响
 DEFAULTS = {"sfx": 1.0, "music": 0.55, "best": 0, "best_endless": 0}
 
 

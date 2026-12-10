@@ -9,7 +9,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pygame  # noqa: E402
 
+import tempfile  # noqa: E402
+
 from game import settings  # noqa: E402
+
+# 用临时配置文件，不能动玩家自己的 settings.cfg（最高分 / 音量）
+_tmp = os.path.join(tempfile.mkdtemp(prefix="td_cfg_"), "settings.cfg")
+settings.CONFIG = _tmp
 from main import Game  # noqa: E402
 
 ok = []

@@ -239,7 +239,14 @@ class Combat:
             t.hit_flash = 0.12
             if info["kind"] == "flamer":
                 t.burn_t = max(t.burn_t, st["burn_time"])
-                t.burn_dps = max(t.burn_dps, st["burn_dps"])
+                # 点燃伤害要和塔的强度挂钩：星级、核心合并数量、消行倍率都算进去，
+                # 否则后期 9 星 / 几十座合并的火焰塔仍然只烧 7 点/秒。
+                burn = st["burn_dps"] * self._damage_mult(t, "flamer")
+                burn *= C.STAR_DAMAGE_RATE ** (info.get("star", 1) - 1)
+                if info.get("absorbed"):
+                    burn *= info.get("count", 1) * C.CORE_ABSORB_RATE
+                burn *= self.damage_mult()
+                t.burn_dps = max(t.burn_dps, burn)
             elif info["kind"] == "frost":
                 t.slow_t = max(t.slow_t, st["slow_time"])
                 t.slow_f = min(t.slow_f, st["slow"])

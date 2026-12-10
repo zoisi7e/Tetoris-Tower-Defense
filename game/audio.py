@@ -359,7 +359,8 @@ def _build():
 # ----------------------------------------------------------------------
 # 对外接口
 # ----------------------------------------------------------------------
-CONFIG_FILE = "audio_device.cfg"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG_FILE = os.path.join(ROOT, "audio_device.cfg")
 
 
 def saved_device():

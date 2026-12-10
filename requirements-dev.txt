@@ -1,0 +1,6 @@
+# 只在开发 / 测试时用到
+pymunk>=7.0          # physics_demo.py 的刚体对照实验
+imageio>=2.30        # tools/make_demo_video.py 录制演示视频
+imageio-ffmpeg>=0.4  # 同上，提供 ffmpeg 编码器
+python-docx>=1.1     # tools/make_design_doc.py
+python-pptx>=0.6     # tools/make_slides.py
