@@ -23,7 +23,7 @@ SKIP_FILES = {"settings.cfg", "audio_device.cfg", "crash.log",
               "audio_status.log", "audio_device.cfg", "run_out.log", "run_err.log"}
 
 if os.path.exists(STAGE):
-    shutil.rmtree(STAGE)
+    shutil.rmtree(STAGE, ignore_errors=True)
 os.makedirs(STAGE)
 
 for name in ITEMS:
@@ -93,6 +93,9 @@ with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
             count += 1
             size += os.path.getsize(full)
 
-shutil.rmtree(STAGE)
+try:
+    shutil.rmtree(STAGE, ignore_errors=True)
+except Exception:
+    pass
 print(f"文件 {count} 个，原始 {size/1024/1024:.1f} MB → zip {os.path.getsize(ZIP)/1024/1024:.1f} MB")
 print("写出", ZIP)
