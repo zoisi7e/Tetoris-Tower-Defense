@@ -5,7 +5,7 @@ import shutil
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STAGE = os.path.join(ROOT, "_submit_stage")
+STAGE = os.path.join(ROOT, "_submit_stage_%d" % os.getpid())
 ZIP = os.path.join(ROOT, "塔防俄罗斯方块-提交包.zip")
 
 # 要打进包里的东西
@@ -24,7 +24,7 @@ SKIP_FILES = {"settings.cfg", "audio_device.cfg", "crash.log",
 
 if os.path.exists(STAGE):
     shutil.rmtree(STAGE, ignore_errors=True)
-os.makedirs(STAGE)
+os.makedirs(STAGE, exist_ok=True)
 
 for name in ITEMS:
     src = os.path.join(ROOT, name)
