@@ -285,7 +285,7 @@ s = blank()
 bar(s, 0, 0.10, GOLD)
 txt(s, "谢谢", 1.0, 2.3, 8, 1.2, 66, GOLD, bold=True)
 txt(s, "代码 · 设计文档 · 运行视频 都在仓库里", 1.05, 3.7, 11, 0.6, 22, WHITE)
-txt(s, "github.com/zoisi7e/jisuangailun-B-dazuoye", 1.05, 4.4, 11, 0.5, 16, DIM)
+txt(s, "github.com/zoisi7e/Tetoris-Tower-Defense", 1.05, 4.4, 11, 0.5, 16, DIM)
 pic(s, "shot_44_endless_hud.png", 6.6, 4.55, h=2.4)
 bar(s, H - 0.10, 0.10, GOLD)
 

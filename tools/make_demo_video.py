@@ -356,7 +356,7 @@ def scene_outro():
     f_big = V.get_font(56, True)
     f_sm = V.get_font(18)
     t1 = f_big.render("感谢观看", True, (255, 210, 110))
-    t2 = f_sm.render("github.com/zoisi7e/jisuangailun-B-dazuoye", True,
+    t2 = f_sm.render("github.com/zoisi7e/Tetoris-Tower-Defense", True,
                      (160, 170, 190))
     for _ in range(int(3.0 * FPS)):
         surf.fill((10, 12, 18))
