@@ -74,7 +74,17 @@ def spawn_at(g, kind, x, hp=4000):
 
 
 def keep_population(g, plan, hp=4000):
-    """按 plan 补齐怪物，保证镜头里一直有目标。"""
+    """按 plan 补齐怪物，保证镜头里一直有目标。
+
+    怪物走到平台边缘（x 落在 12~28）就回收重放 —— 否则它们会挤成一坨、
+    叠在核心和塔下面，画面看起来像卡住了。
+    """
+    for m in g.combat.monsters:
+        if 12.0 <= m.x <= 28.0 and m.x < 20:
+            m.x = 6.0
+        elif 12.0 <= m.x <= 28.0:
+            m.x = 33.0
+
     for kind, xs in plan:
         alive = sum(1 for m in g.combat.monsters if m.kind == kind)
         if alive < len(xs):
@@ -135,6 +145,8 @@ def scene_build():
         if gg.piece is None:
             if gg.phase == "pick" and gg.choices and st["age"] <= 0:
                 gg.confirm_choice(st["n"] % 3)
+                if gg.piece is not None:
+                    gg.piece.y = C.PLATFORM_ROW - 7   # 落点在屏幕内，看得见它在掉
                 st["n"] += 1
         else:
             st["age"] += 1
@@ -152,24 +164,30 @@ def scene_build():
 def scene_clear():
     g = new_game(seed=6)
     g.combat.skip_to(2, prep=10.0)
-    # O 是 2 格宽：从 14 开始每隔一格放，正好铺满 14~24，留出 25/26
-    for k in range(6):
-        place(g, "O", O_CELLS, "rifle", 4, C.PLATFORM_X0 + k * 2,
-              C.PLATFORM_ROW - 1)
+    # 5 个 O 铺满 14~23，剩最后 3 格（24~26）留给一块 T
     for k in range(5):
+        place(g, "O", O_CELLS, "rifle", 4, C.PLATFORM_X0 + k * 2,
+              C.PLATFORM_ROW - 2)
+    for k in range(4):
         place(g, "O", O_CELLS, "frost", 3, C.PLATFORM_X0 + k * 2,
-              C.PLATFORM_ROW - 3)
+              C.PLATFORM_ROW - 4)
     g.combat.state = "wave"
     g.combat.wave = 2
     dropped = {"done": False, "age": 0}
 
+    spawned = {"done": False}
+
     def step(gg, i):
-        # 第 2 秒放一个 O 方块，落到底完成整行
+        # 消行之后放两只怪：展示“塔并入核心后继续开火”
+        if gg.combat.clears > 0 and not spawned["done"]:
+            spawned["done"] = True
+            spawn_at(gg, "walk", 8.0, 2500)
+            spawn_at(gg, "walk", 31.0, 2500)
+        # 第 2 秒放一个 T 方块，落到底完成整行
         if not dropped["done"] and i == int(2.0 * FPS) and gg.piece is None:
-            # 只剩最右一列（x=26）的空缺，用一根竖着的 I 补上
-            p = pieces.Piece("I", pieces.rotate_cells(I_CELLS, True),
-                             "rifle", star=3)
-            p.x, p.y = C.BUILD_X1, C.PLATFORM_ROW - 9
+            # 最后 3 格（24~26）用一块 T 补：填满整行，且上方只留一格
+            p = pieces.Piece("T", T_CELLS, "rifle", star=3)
+            p.x, p.y = C.PLATFORM_X0 + 10, C.PLATFORM_ROW - 8
             gg.piece = p
             gg.phase = "fall"
             gg.piece_cost = 0
@@ -209,10 +227,13 @@ def scene_upgrade():
 def scene_towers():
     g = new_game(seed=8)
     g.combat.skip_to(4, prep=6.0)
-    kinds = ["rifle", "flamer", "frost", "tesla", "sniper", "catapult", "heal"]
-    for i, kind in enumerate(kinds):
+    kinds = ["rifle", "flamer", "frost", "tesla", "sniper", "catapult"]
+    for i, kind in enumerate(kinds):          # 6 座 2 格宽，占 14~25
         place(g, "O", O_CELLS, kind, 6, C.PLATFORM_X0 + i * 2,
-              C.PLATFORM_ROW - 1)
+              C.PLATFORM_ROW - 2)
+    # 第 7 座（治疗）用竖 I 放在最后一列 26，否则 2 格宽会顶到 27 越界
+    place(g, "I", pieces.rotate_cells(I_CELLS, True), "heal", 6,
+          C.BUILD_X1, C.PLATFORM_ROW - 4)
     g.combat.state = "wave"
     g.combat.wave = 4
     g.combat.wave_timer = 40.0
@@ -230,8 +251,8 @@ def scene_towers():
 def scene_status():
     g = new_game(seed=9)
     g.combat.skip_to(5, prep=6.0)
-    place(g, "O", O_CELLS, "flamer", 6, C.PLATFORM_X0 + 1, C.PLATFORM_ROW - 1)
-    place(g, "O", O_CELLS, "frost", 6, C.PLATFORM_X0 + 4, C.PLATFORM_ROW - 1)
+    place(g, "O", O_CELLS, "flamer", 6, C.PLATFORM_X0 + 1, C.PLATFORM_ROW - 2)
+    place(g, "O", O_CELLS, "frost", 6, C.PLATFORM_X0 + 4, C.PLATFORM_ROW - 2)
     g.combat.state = "wave"
     g.combat.wave = 5
     g.combat.wave_timer = 40.0
@@ -248,7 +269,7 @@ def scene_enrage():
     g.combat.skip_to(6, prep=6.0)
     for i in range(5):
         place(g, "O", O_CELLS, "rifle", 4, C.PLATFORM_X0 + i * 2,
-              C.PLATFORM_ROW - 1)
+              C.PLATFORM_ROW - 2)
     g.combat.state = "wave"
     g.combat.wave = 6
     g.combat.queue = []
@@ -264,7 +285,7 @@ def scene_boss():
     for i in range(6):
         place(g, "O", O_CELLS,
               ["rifle", "sniper", "tesla", "flamer", "frost", "catapult"][i],
-              6, C.PLATFORM_X0 + i * 2, C.PLATFORM_ROW - 1)
+              6, C.PLATFORM_X0 + i * 2, C.PLATFORM_ROW - 2)
     g.combat.monsters = []
     g.combat.queue = []
     g.combat.skip_to(10, prep=1.0)     # 直接进 Boss 波
@@ -290,7 +311,7 @@ def scene_pause():
     g.combat.skip_to(3, prep=30.0)
     for i in range(4):
         place(g, "O", O_CELLS, "rifle", 4, C.PLATFORM_X0 + i * 3,
-              C.PLATFORM_ROW - 1)
+              C.PLATFORM_ROW - 2)
 
     def step(gg, i):
         gg.paused = True
@@ -308,7 +329,7 @@ def scene_camera():
     g.combat.skip_to(8, prep=40.0)
     for k in range(16):
         place(g, "O", O_CELLS, ["rifle", "frost", "sniper", "tesla"][k % 4],
-              2, C.PLATFORM_X0 + 2, C.PLATFORM_ROW - 1 - k)
+              2, C.PLATFORM_X0 + 2, C.PLATFORM_ROW - 2 - k * 2)
     run(g, 7, "塔越高，相机自动缩放（7 档等比，方块始终是正方形）",
         "世界 44 行，窗口只显示 22 行")
 
@@ -319,7 +340,7 @@ def scene_endless():
     for i in range(6):
         place(g, "O", O_CELLS,
               ["rifle", "sniper", "tesla", "flamer", "frost", "catapult"][i],
-              6, C.PLATFORM_X0 + i * 2, C.PLATFORM_ROW - 1)
+              6, C.PLATFORM_X0 + i * 2, C.PLATFORM_ROW - 2)
     g.combat.state = "wave"
     g.combat.wave = 21
     g.combat.wave_timer = 40.0

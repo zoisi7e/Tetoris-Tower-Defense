@@ -15,3 +15,5 @@ music_user/*
 !music_user/bgm_*.mp3
 !music_user/bgm_*.ogg
 !music_user/bgm_*.wav
+_submit_stage/
+*.zip
